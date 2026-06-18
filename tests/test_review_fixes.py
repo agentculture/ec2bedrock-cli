@@ -9,7 +9,7 @@ Three correctness/robustness fixes a diverse second pass surfaced:
 from __future__ import annotations
 
 import argparse
-import math
+import json
 from dataclasses import replace
 
 from ec2bedrock.cli._commands import decide as dec_cmd
@@ -18,10 +18,26 @@ from ec2bedrock.cost.compare import compare
 from ec2bedrock.cost.profiles import DEFAULT_PROFILES
 
 
-def test_zero_provider_price_does_not_crash_breakeven():
-    # A free/zero output price means the provider is never beaten -> infinite TPS.
-    assert math.isinf(output_only_breakeven_tps(1.861, 0.0))
-    assert math.isinf(io_aware_breakeven_tps(1.861, 0.0, 0.0, 6.0))
+def test_zero_provider_price_yields_none_not_infinity():
+    # A free/zero output price means "no finite break-even". Represent it as None
+    # (JSON null), never float('inf') which would serialise to invalid JSON.
+    assert output_only_breakeven_tps(1.861, 0.0) is None
+    assert io_aware_breakeven_tps(1.861, 0.0, 0.0, 6.0) is None
+
+
+def test_zero_provider_price_compare_emits_strict_valid_json():
+    # Live testing caught Infinity leaking into --json output. Guard it: the
+    # comparison dict must be serialisable with allow_nan=False (strict JSON).
+    c = compare(
+        DEFAULT_PROFILES["qwen27b-awq-l40s"],
+        input_tokens=1000,
+        output_tokens=1000,
+        hours=8,
+        days=22,
+        output_usd_per_1m=0.0,
+    )
+    encoded = json.dumps(c.to_dict(), allow_nan=False)  # raises if any inf/nan
+    assert json.loads(encoded)["break_even"]["output_only_tps"] is None
 
 
 def test_zero_hourly_rate_is_a_known_rate_not_missing():
