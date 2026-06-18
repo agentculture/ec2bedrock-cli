@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ec2bedrock.cli._errors import CliError, EXIT_USER_ERROR
+from ec2bedrock.cli._errors import EXIT_USER_ERROR, CliError
 from ec2bedrock.cli._output import emit_result
 from ec2bedrock.cost.compare import compare
 from ec2bedrock.cost.config import get_profile, load_config
