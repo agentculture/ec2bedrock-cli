@@ -1,0 +1,56 @@
+"""``ec2bedrock decide`` — router verdict: EC2 vs token-provider for a workload."""
+
+from __future__ import annotations
+
+import argparse
+
+from ec2bedrock.cli._errors import CliError, EXIT_USER_ERROR
+from ec2bedrock.cli._output import emit_result
+from ec2bedrock.cost.config import get_profile, load_config
+from ec2bedrock.cost.decide import decide
+from ec2bedrock.cost.profiles import ProfileError
+
+
+def _resolve(name: str):
+    try:
+        return get_profile(load_config(), name)
+    except ProfileError as e:
+        raise CliError(
+            code=EXIT_USER_ERROR,
+            message=str(e),
+            remediation="run 'ec2bedrock profile list' to see available profiles",
+        ) from e
+
+
+def cmd_decide(args: argparse.Namespace) -> int:
+    prof = _resolve(args.profile) if args.profile else None
+    dec = decide(
+        args.workload,
+        args.input_tokens,
+        args.output_tokens,
+        sensitive=args.sensitive,
+        profile=prof,
+        hours=args.hours,
+        days=args.days,
+    )
+    if bool(getattr(args, "json", False)):
+        emit_result(dec.to_dict(), json_mode=True)
+    else:
+        emit_result(
+            "\n".join(f"{k}: {v}" for k, v in dec.to_dict().items()),
+            json_mode=False,
+        )
+    return dec.exit
+
+
+def register(sub: argparse._SubParsersAction) -> None:
+    p = sub.add_parser("decide", help="Router verdict: EC2 vs token-provider for a workload.")
+    p.add_argument("--workload", required=True)
+    p.add_argument("--input-tokens", type=int, required=True)
+    p.add_argument("--output-tokens", type=int, required=True)
+    p.add_argument("--sensitive", action="store_true")
+    p.add_argument("--profile", default=None)
+    p.add_argument("--hours", type=float, default=8.0)
+    p.add_argument("--days", type=float, default=22.0)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_decide)
