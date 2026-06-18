@@ -32,6 +32,8 @@ def cmd_decide(args: argparse.Namespace) -> int:
         profile=prof,
         hours=args.hours,
         days=args.days,
+        input_usd_per_1m=args.provider_input_price,
+        output_usd_per_1m=args.provider_output_price,
     )
     if bool(getattr(args, "json", False)):
         emit_result(dec.to_dict(), json_mode=True)
@@ -52,5 +54,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--profile", default=None)
     p.add_argument("--hours", type=float, default=8.0)
     p.add_argument("--days", type=float, default=22.0)
+    p.add_argument("--provider-input-price", type=float, default=None)
+    p.add_argument("--provider-output-price", type=float, default=None)
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_decide)

@@ -13,6 +13,9 @@ def output_only_breakeven_tps(
     output_usd_per_1m: float,
 ) -> float:
     """Tokens/sec of output at which token-provider output cost equals the EC2 hourly rate."""
+    if output_usd_per_1m <= 0:
+        # A free/zero output price means the provider is never beaten on output.
+        return float("inf")
     return hourly_usd / output_usd_per_1m * 1_000_000 / 3600
 
 
@@ -27,6 +30,9 @@ def io_aware_breakeven_tps(
     *input_output_ratio* is the number of input tokens per output token.
     """
     effective = input_output_ratio * input_usd_per_1m + output_usd_per_1m
+    if effective <= 0:
+        # Zero effective provider price -> the provider is never beaten.
+        return float("inf")
     return hourly_usd / effective * 1_000_000 / 3600
 
 

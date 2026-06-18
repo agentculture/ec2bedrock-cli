@@ -78,7 +78,12 @@ def compare(
     ec2_usd = estimate(profile, hours, days).total_usd
     ratio = (input_tokens / output_tokens) if output_tokens else 0.0
     # No hourly rate -> no break-even to compute (would divide by a missing rate).
-    be = break_even(profile.hourly_usd, in_price, out_price, ratio) if profile.hourly_usd else None
+    # Use `is not None` so a legitimate 0.0 rate is still a known rate, not "missing".
+    be = (
+        break_even(profile.hourly_usd, in_price, out_price, ratio)
+        if profile.hourly_usd is not None
+        else None
+    )
 
     notes: list[str] = []
     if ec2_usd is None:

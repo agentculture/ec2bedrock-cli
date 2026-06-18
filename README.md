@@ -26,7 +26,12 @@ uv run teken cli doctor . --strict    # the agent-first rubric gate CI runs
 ## Milestone 1 — cost estimator (offline)
 
 All commands below are offline / dry-run (no AWS calls). `compare` and `decide`
-encode the recommendation in the exit code.
+encode the recommendation in the exit code: `ec2` = **0**, `token-provider` =
+**20**, `mixed` = **21**. Note that **0 doubles as "recommend EC2" and generic
+success** — a router that needs an unambiguous verdict should parse `--json`
+(the `recommendation`/`decision` field) rather than rely on exit code 0 alone;
+the non-zero codes (20/21) are unambiguous, and `1`/`2` remain user/environment
+errors.
 
 ```bash
 ec2bedrock profile list
