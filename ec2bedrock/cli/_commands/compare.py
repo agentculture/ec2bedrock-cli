@@ -11,26 +11,34 @@ from ec2bedrock.cost.config import get_profile, load_config
 from ec2bedrock.cost.profiles import ProfileError
 
 
-def _resolve(name: str):
+def cmd_compare(args: argparse.Namespace) -> int:
+    cfg = load_config()
     try:
-        return get_profile(load_config(), name)
+        prof = get_profile(cfg, args.profile)
     except ProfileError as e:
         raise CliError(
             code=EXIT_USER_ERROR,
             message=str(e),
             remediation="run 'ec2bedrock profile list' to see available profiles",
         ) from e
-
-
-def cmd_compare(args: argparse.Namespace) -> int:
+    in_price = (
+        args.provider_input_price
+        if args.provider_input_price is not None
+        else cfg.provider_input_usd_per_1m
+    )
+    out_price = (
+        args.provider_output_price
+        if args.provider_output_price is not None
+        else cfg.provider_output_usd_per_1m
+    )
     cmp = compare(
-        _resolve(args.profile),
+        prof,
         args.input_tokens,
         args.output_tokens,
         hours=args.hours,
         days=args.days,
-        input_usd_per_1m=args.provider_input_price,
-        output_usd_per_1m=args.provider_output_price,
+        input_usd_per_1m=in_price,
+        output_usd_per_1m=out_price,
     )
     if bool(getattr(args, "json", False)):
         emit_result(cmp.to_dict(), json_mode=True)
