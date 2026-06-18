@@ -11,19 +11,29 @@ from ec2bedrock.cost.decide import decide
 from ec2bedrock.cost.profiles import ProfileError
 
 
-def _resolve(name: str):
-    try:
-        return get_profile(load_config(), name)
-    except ProfileError as e:
-        raise CliError(
-            code=EXIT_USER_ERROR,
-            message=str(e),
-            remediation="run 'ec2bedrock profile list' to see available profiles",
-        ) from e
-
-
 def cmd_decide(args: argparse.Namespace) -> int:
-    prof = _resolve(args.profile) if args.profile else None
+    cfg = load_config()
+    if args.profile:
+        try:
+            prof = get_profile(cfg, args.profile)
+        except ProfileError as e:
+            raise CliError(
+                code=EXIT_USER_ERROR,
+                message=str(e),
+                remediation="run 'ec2bedrock profile list' to see available profiles",
+            ) from e
+    else:
+        prof = None
+    in_price = (
+        args.provider_input_price
+        if args.provider_input_price is not None
+        else cfg.provider_input_usd_per_1m
+    )
+    out_price = (
+        args.provider_output_price
+        if args.provider_output_price is not None
+        else cfg.provider_output_usd_per_1m
+    )
     dec = decide(
         args.workload,
         args.input_tokens,
@@ -32,8 +42,8 @@ def cmd_decide(args: argparse.Namespace) -> int:
         profile=prof,
         hours=args.hours,
         days=args.days,
-        input_usd_per_1m=args.provider_input_price,
-        output_usd_per_1m=args.provider_output_price,
+        input_usd_per_1m=in_price,
+        output_usd_per_1m=out_price,
     )
     if bool(getattr(args, "json", False)):
         emit_result(dec.to_dict(), json_mode=True)
