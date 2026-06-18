@@ -1,0 +1,63 @@
+"""Break-even analysis for EC2 vs token-provider costs.
+
+Pure stdlib — no boto3, no ec2bedrock.cli imports.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+def output_only_breakeven_tps(
+    hourly_usd: float,
+    output_usd_per_1m: float,
+) -> float:
+    """Tokens/sec of output at which token-provider output cost equals the EC2 hourly rate."""
+    return hourly_usd / output_usd_per_1m * 1_000_000 / 3600
+
+
+def io_aware_breakeven_tps(
+    hourly_usd: float,
+    input_usd_per_1m: float,
+    output_usd_per_1m: float,
+    input_output_ratio: float,
+) -> float:
+    """Break-even TPS when the provider also charges for input tokens.
+
+    *input_output_ratio* is the number of input tokens per output token.
+    """
+    effective = input_output_ratio * input_usd_per_1m + output_usd_per_1m
+    return hourly_usd / effective * 1_000_000 / 3600
+
+
+@dataclass(frozen=True)
+class BreakEven:
+    """Break-even point for EC2 vs token-provider costs."""
+
+    output_only_tps: float
+    io_aware_tps: float
+    input_output_ratio: float
+
+    def to_dict(self) -> dict:
+        """Return all fields as a plain dict."""
+        return {
+            "output_only_tps": self.output_only_tps,
+            "io_aware_tps": self.io_aware_tps,
+            "input_output_ratio": self.input_output_ratio,
+        }
+
+
+def break_even(
+    hourly_usd: float,
+    input_usd_per_1m: float,
+    output_usd_per_1m: float,
+    input_output_ratio: float,
+) -> BreakEven:
+    """Compute break-even points for EC2 vs token-provider costs."""
+    return BreakEven(
+        output_only_tps=output_only_breakeven_tps(hourly_usd, output_usd_per_1m),
+        io_aware_tps=io_aware_breakeven_tps(
+            hourly_usd, input_usd_per_1m, output_usd_per_1m, input_output_ratio
+        ),
+        input_output_ratio=input_output_ratio,
+    )
