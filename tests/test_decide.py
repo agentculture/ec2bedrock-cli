@@ -15,26 +15,26 @@ class TestDecide:
     def test_sensitive_workload_wins(self) -> None:
         # Issue #1 example: sensitive flag overrides everything.
         d = decide("meeting-mode", 3_000_000, 500_000, sensitive=True)
-        assert d.decision == "ec2"
+        assert d.target == "ec2"
         assert d.exit == 0
         assert d.to_dict()["decision"] == "ec2"
 
     def test_sporadic_routes_to_token_provider(self) -> None:
         # Sporadic traffic favours a token provider regardless of volume.
         d = decide("sporadic", 1000, 1000)
-        assert d.decision == "token-provider"
+        assert d.target == "token-provider"
         assert d.exit == 20
 
     def test_sustained_batch_high_volume_favours_ec2(self) -> None:
         # Huge sustained volume: EC2 fixed cost << provider pay-per-token.
         d = decide("batch", 10_000_000_000, 2_000_000_000)
-        assert d.decision == "ec2"
+        assert d.target == "ec2"
         assert d.exit == 0
 
     def test_sustained_batch_low_volume_favours_provider(self) -> None:
         # Low volume: provider pay-per-token << fixed EC2 cost.
         d = decide("batch", 1_000_000, 1_000_000)
-        assert d.decision == "token-provider"
+        assert d.target == "token-provider"
         assert d.exit == 20
 
     def test_to_dict_has_required_keys(self) -> None:

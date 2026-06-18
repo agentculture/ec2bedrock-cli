@@ -61,7 +61,7 @@ class Profile:
         if missing:
             raise ProfileError("missing required field(s): " + ", ".join(sorted(missing)))
 
-        unknown = set(d.keys()) - set(f.name for f in fields(cls))
+        unknown = set(d.keys()) - {f.name for f in fields(cls)}
         if unknown:
             raise ProfileError("unknown field(s): " + ", ".join(sorted(unknown)))
 

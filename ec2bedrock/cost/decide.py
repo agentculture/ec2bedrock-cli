@@ -23,13 +23,13 @@ SUSTAINED_WORKLOADS = frozenset({"batch", "meeting-mode", "ci"})
 class Decision:
     """Router verdict with a human-readable reason and exit code."""
 
-    decision: str
+    target: str
     reason: str
     exit: int
 
     def to_dict(self) -> dict:
         """Structured payload with stable keys."""
-        return {"decision": self.decision, "reason": self.reason, "exit": self.exit}
+        return {"decision": self.target, "reason": self.reason, "exit": self.exit}
 
 
 def decide(
